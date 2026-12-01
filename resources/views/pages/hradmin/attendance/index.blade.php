@@ -78,7 +78,7 @@
                         id="kt_ecommerce_report_customer_orders_table">
                         <thead>
                             <tr class="text-start fs-7 text-uppercase gs-0">
-                                <th class="min-w-50px"> ID</th>
+                                <th class="min-w-50px"> EMP ID</th>
                                 <th class="min-w-100px"> Name</th>
                                 <th class="min-w-100px"> Department</th>
                                 <th class="min-w-100px"> Designation</th>

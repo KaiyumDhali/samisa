@@ -88,6 +88,7 @@ class FinanceTransactionController extends Controller
     public function summaryReportSearch($startDate, $endDate, $pdf)
     {
         $warehouseId = 0;
+        $typeId = 0;
         $productId = 0;
         // $getTotalSummeryReport = DB::connection()->select("CALL sp_GetTotalSummeryReport(?, ?)", array($startDate, $endDate));
 
@@ -96,7 +97,7 @@ class FinanceTransactionController extends Controller
         $getTotalExpenseReport = DB::connection()->select("CALL sp_GetTotalExpenseReport(?, ?)", array($startDate, $endDate));
         $getTotalProfit = DB::connection()->select("CALL sp_TotalProfit(?, ?)", array($startDate, $endDate));
 
-        $stockReportFinishGoodWise = DB::connection()->select("CALL sp_StockReportFinishGoodWise(?, ?, ?, ?)", array($startDate, $endDate, $warehouseId, $productId));
+        $stockReportFinishGoodWise = DB::connection()->select("CALL sp_StockReportFinishGoodWise(?, ?, ?, ?, ?)", array($startDate, $endDate, $warehouseId, $productId, $typeId));
         $stockReportMaterialWise = DB::connection()->select("CALL sp_StockReportMaterialWise(?, ?, ?, ?)", array($startDate, $endDate, $warehouseId, $productId));
         
         $total_balance_value_finish = 0;

@@ -4,7 +4,7 @@ namespace App\Services;
 
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
-
+use Illuminate\Support\Facades\Schema;
 /**
  * Ekjon employee-er ekta mash-er salary hishab kore.
  *
@@ -124,6 +124,21 @@ class PayrollCalculator
             $totalDeduction += $absentDeduction;
         }
 
+
+                // Late-er jonno salary theke kata (late_of_leave page-e HR "Deduct: Salary" approve korle)
+        $lateSalaryDays = Schema::hasTable('late_salary_deductions')
+            ? (int) DB::table('late_salary_deductions')
+                ->where('employee_id', $employeeId)
+                ->where('month', $monthStart->toDateString())
+                ->sum('days')
+            : 0;
+        $lateDeduction = round($perDay * $lateSalaryDays, 2);
+        if ($lateDeduction > 0) {
+            $rows[] = ['head_id' => 0, 'head_name' => 'Late Deduction (' . $lateSalaryDays . ' day)', 'head_type' => 'Deduction', 'amount' => $lateDeduction];
+            $totalDeduction += $lateDeduction;
+        }
+
+        
         // Joining / quit mash-er age-pore-er din
         $notEmployedDays = $daysInMonth - $employedDays;
         $prorationDeduction = round($perDay * $notEmployedDays, 2);

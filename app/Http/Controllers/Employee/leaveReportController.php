@@ -7,6 +7,7 @@ use App\Models\Employee;
 use App\Models\EmpBranch;
 use App\Models\User;
 use App\Models\LateLeavePolicy;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Carbon\Carbon;
@@ -15,7 +16,7 @@ use Auth;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 // use Illuminate\Support\Facades\DB;
-use DB;
+
 
 class leaveReportController extends Controller
 {
@@ -34,12 +35,35 @@ class leaveReportController extends Controller
                         ->where('late_of_leave_month', $date)
                         ->where('remarks', 'Monthly Late Leave')
                         ->delete();
-
+                    // age ei mashe salary theke kata thakle muche notun kore banai
+                    DB::table('late_salary_deductions')
+                        ->where('employee_id', $data['selected_users'])
+                        ->where('month', $date)
+                        ->delete();
+                        
                     $deductions = json_decode($data['deductions'] ?? '[]', true) ?: [];
                     foreach ($deductions as $dd) {
                         if (empty($dd['days']) || (int) $dd['days'] < 1) {
                             continue;
                         }
+
+                                                // Salary theke kata: leave entry hoy na, alada table-e jay
+                        if (($dd['type'] ?? '') === LateLeavePolicy::SALARY) {
+                            if ((int) $dd['days'] > 31) {
+                                throw new \Exception('Salary deduction 31 din er beshi hobe na.');
+                            }
+                            DB::table('late_salary_deductions')->insert([
+                                'employee_id' => $data['selected_users'],
+                                'month' => $date,
+                                'late_count' => $data['late_count'],
+                                'days' => (int) $dd['days'],
+                                'done_by' => $done_by,
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ]);
+                            continue;
+                        }
+
                         if (!in_array($dd['type'], LateLeavePolicy::LEAVE_TYPES)) {
                             throw new \Exception('Invalid leave type: ' . $dd['type']);
                         }
@@ -69,7 +93,7 @@ class leaveReportController extends Controller
 
     public function saveLatePolicy(Request $request)
     {
-        $types = implode(',', LateLeavePolicy::LEAVE_TYPES);
+                $types = implode(',', LateLeavePolicy::POLICY_TYPES);
         $v = $request->validate([
             'late_count' => 'required|integer|min:1|max:31',
             'deduct_days' => 'required|integer|min:1|max:31',
@@ -186,7 +210,11 @@ return view('pages.employee.leave_report.late_of_leave', compact('allEmpBranch',
         $order = array_values(array_unique(array_filter([
             $policy->leave_type, $policy->fallback_leave_type, 'Casual', 'Annual', 'Sick',
         ])));
-
+        // Salary er por ar kono type nai: baki sob salary theke jabe
+        $salaryPos = array_search(LateLeavePolicy::SALARY, $order, true);
+        if ($salaryPos !== false) {
+            $order = array_slice($order, 0, $salaryPos + 1);
+        }
         $settings = DB::table('employee_leave_settings')->where('leave_year', $year)->get()->keyBy('employee_id');
 
         // ei mashe kora late-leave bad diye, ei bochor approved leave
@@ -211,6 +239,20 @@ return view('pages.employee.leave_report.late_of_leave', compact('allEmpBranch',
             ->get()
             ->groupBy('employee_id');
 
+                    // proti employee-er per day salary (latest posting-er gross / mash-er din)
+        $daysInMonth = Carbon::parse($monthStart)->daysInMonth;
+        $grossByEmp = DB::table('emp_postings')
+            ->whereIn('id', function ($q) {
+                $q->select(DB::raw('MAX(id)'))->from('emp_postings')->groupBy('employee_id');
+            })
+            ->pluck('gross_salary', 'employee_id');
+
+
+
+        // ei mashe salary theke kata
+        $salaryApproved = DB::table('late_salary_deductions')
+            ->where('month', $monthStart)
+            ->get()->keyBy('employee_id');
         foreach ($employees as $e) {
             // proti leave type er balance (ei month er late-leave er age porjonto)
             $bal = [];
@@ -227,7 +269,9 @@ return view('pages.employee.leave_report.late_of_leave', compact('allEmpBranch',
                 if ($need < 1) {
                     break;
                 }
-                $take = min($need, (int) floor($bal[$type] ?? 0));
+                $take = $type === LateLeavePolicy::SALARY
+                    ? $need                                   // salary-r kono balance limit nai
+                    : min($need, (int) floor($bal[$type] ?? 0));
                 if ($take > 0) {
                     $deductions[] = ['type' => $type, 'days' => $take];
                     $need -= $take;
@@ -242,11 +286,21 @@ return view('pages.employee.leave_report.late_of_leave', compact('allEmpBranch',
                 $apLate = max($apLate, (int) $a->no_of_late);
             }
 
+                        if (isset($salaryApproved[$e->eid])) {
+                $ap[LateLeavePolicy::SALARY] = (int) $salaryApproved[$e->eid]->days;
+                $apLate = max($apLate, (int) $salaryApproved[$e->eid]->late_count);
+            }
+
+                        $e->per_day_salary = $daysInMonth > 0
+                ? round((float) ($grossByEmp[$e->eid] ?? 0) / $daysInMonth, 2) : 0;
             $e->balances = $bal;
             $e->deductions = $deductions;
             $e->approved = $ap;
             $e->status = empty($ap) ? 'pending' : ($apLate == (int) $e->Late_Count ? 'approved' : 'changed');
-            $e->late_leave = array_sum(array_column($deductions, 'days'));
+                       $e->late_leave = array_sum(array_column(
+                array_filter($deductions, fn ($d) => $d['type'] !== LateLeavePolicy::SALARY), 'days'));
+            $e->salary_days = array_sum(array_column(
+                array_filter($deductions, fn ($d) => $d['type'] === LateLeavePolicy::SALARY), 'days'));
             $e->uncovered_days = $need;
         }
     }

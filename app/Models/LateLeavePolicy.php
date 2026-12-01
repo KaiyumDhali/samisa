@@ -17,7 +17,11 @@ class LateLeavePolicy extends Model
     ];
 
     public const LEAVE_TYPES = ['Casual', 'Sick', 'Annual', 'Special'];
+    // Leave balance na kete salary theke kata (late_salary_deductions table)
+    public const SALARY = 'Salary';
 
+    // Rule-e (primary / fallback) je gulo select kora jay
+    public const POLICY_TYPES = ['Casual', 'Sick', 'Annual', 'Special', 'Salary'];
     public const TYPE_COLUMN = [
         'Casual' => 'casual_leave',
         'Sick' => 'sick_leave',
