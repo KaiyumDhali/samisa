@@ -41,7 +41,10 @@ class EmployeeLedgerController extends Controller
 
         $employeeDetails = EmployeeLedger::where('employee_id', $id)->get();
 
-        $employeeSalary = EmployeeSalary::where('employee_id', $id)->latest()->first();
+        // Salary ekhon emp_postings.gross_salary (latest posting) theke ashe, PayrollCalculator-er moto
+        $posting = \Illuminate\Support\Facades\DB::table('emp_postings')
+            ->where('employee_id', $id)->orderByDesc('id')->first();
+        $employeeSalary = ['amount' => (float) ($posting->gross_salary ?? 0)];
         return response()->json([
             'employeeDetails' => $employeeDetails,
             'employeeSalary' => $employeeSalary,
