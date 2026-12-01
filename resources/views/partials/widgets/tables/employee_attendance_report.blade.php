@@ -72,7 +72,7 @@
 
         function CallBack() {
             let url;
-            var employeeID = {{ $employeeCode }};
+            var employeeID = {{ $employeeID }};
 
             //console.log(employeeID);
 

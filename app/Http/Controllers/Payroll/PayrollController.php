@@ -31,7 +31,7 @@ class PayrollController extends Controller
     public function index()
     {
         $startDate = Carbon::now()->format('d-m-Y');
-        $allEmployee = Employee::where('status', 1)->pluck('employee_name', 'employee_code')->all();
+        $allEmployee = Employee::where('status', 1)->pluck('employee_name', 'id')->all();
         $allEmpDesignation = EmpDesignation::where('status', 1)->pluck('designation_name', 'id')->all();
         $allEmpDepartment = EmpDepartment::where('status', 1)->pluck('department_name', 'id')->all();
         $allEmpSection = EmpSection::where('status', 1)->pluck('section_name', 'id')->all();

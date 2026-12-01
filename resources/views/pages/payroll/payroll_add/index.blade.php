@@ -368,7 +368,7 @@
         table = $('#selected_employees_list').DataTable(dataTableOptions);
 
         function CallBack() {
-            let employee_code = $('#employee_code').val();
+            let employee_id = $('#employee_code').val();
             let type_id = $('#type_id').val();
             let department_id = $('#department_id').val();
             let section_id = $('#section_id').val();
@@ -377,8 +377,8 @@
             let salary_section_id = $('#salary_section_id').val();
 
             let url =
-                '{{ route('employee_shorting', ['employee_code' => ':employee_code', 'type_id' => ':type_id', 'department_id' => ':department_id', 'section_id' => ':section_id', 'line_id' => ':line_id', 'designation_id' => ':designation_id', 'salary_section_id' => ':salary_section_id']) }}';
-            url = url.replace(':employee_code', employee_code);
+                '{{ route('employee_shorting', ['employee_id' => ':employee_id', 'type_id' => ':type_id', 'department_id' => ':department_id', 'section_id' => ':section_id', 'line_id' => ':line_id', 'designation_id' => ':designation_id', 'salary_section_id' => ':salary_section_id']) }}';
+            url = url.replace(':employee_id', employee_id);
             url = url.replace(':type_id', type_id);
             url = url.replace(':department_id', department_id);
             url = url.replace(':section_id', section_id);
