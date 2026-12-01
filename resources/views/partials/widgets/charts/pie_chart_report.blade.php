@@ -36,7 +36,7 @@
 	<script>
 		function CallBack() {
             let url;
-            var employeeID = {{ $employeeCode }};
+            var employeeID = {{ $employeeID }};
 
             url = '{{ route('single_employee_attendance_chart', ['employeeID' => ':employeeID']) }}';
             url = url.replace(':employeeID', employeeID);

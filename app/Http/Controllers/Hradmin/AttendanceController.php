@@ -30,9 +30,9 @@ class AttendanceController extends Controller {
     }
 
     // employee deshboard Chart
-    public function singleEmployeeAttendanceChart($employeeCode)
+    public function singleEmployeeAttendanceChart($employeeId)
     {
-        // $employeeCode = '2';
+        // $employeeId = '2';
         // $startDate = '2023-09-01';
         // $endDate = '2023-09-30';
 
@@ -43,20 +43,20 @@ class AttendanceController extends Controller {
             select COUNT(t.ID) AS TotalDay,(SUM(t.present)+SUM(t.out_of_office))AS Present, SUM(t.late_in) AS late_in,SUM(t.monthly_leave) AS monthly_leave,SUM(t.holiday) AS holiday,SUM(t.weekend) AS weekend  from(
 
                 SELECT
-                    '$employeeCode' AS ID,
-                    (SELECT employee_name FROM employees WHERE employee_code = '$employeeCode') AS EmployeeName,
-                    (SELECT department_name FROM emp_departments where id=(SELECT department_id FROM employees WHERE employee_code = '$employeeCode')) AS department_name,
-                    (SELECT designation_name FROM emp_designations where id= (SELECT designation_id FROM employees WHERE employee_code = '$employeeCode')) AS designation_name,
+                    (SELECT employee_code FROM employees WHERE id = '$employeeId') AS ID,
+                    (SELECT employee_name FROM employees WHERE id = '$employeeId') AS EmployeeName,
+                    (SELECT department_name FROM emp_departments where id=(SELECT department_id FROM employees WHERE id = '$employeeId')) AS department_name,
+                    (SELECT designation_name FROM emp_designations where id= (SELECT designation_id FROM employees WHERE id = '$employeeId')) AS designation_name,
                     _date,
                     DAYNAME(_date) AS Day,
                             
-                    if((SELECT DATE_FORMAT(date_time_record, '%h:%i:%s') FROM attendances WHERE employee_id = (SELECT employees.employee_code FROM employees WHERE employee_code = '$employeeCode') AND date_only_record = _date ORDER BY id ASC LIMIT 1) is not null, 1, 0) AS present,
+                    if((SELECT DATE_FORMAT(date_time_record, '%h:%i:%s') FROM attendances WHERE employee_id = '$employeeId' AND date_only_record = _date ORDER BY id ASC LIMIT 1) is not null, 1, 0) AS present,
         
-                    if((SELECT DATE_FORMAT(a.date_time_record, '%h:%i:%s') FROM attendances a WHERE TIME(a.date_time_record)  AND a.employee_id = (SELECT employees.employee_code FROM employees WHERE employee_code = '$employeeCode') AND a.date_only_record = _date ORDER BY a.id ASC LIMIT 1)> TIME('09:37'),1,0) AS late_in,
+                    if((SELECT DATE_FORMAT(a.date_time_record, '%h:%i:%s') FROM attendances a WHERE TIME(a.date_time_record)  AND a.employee_id = '$employeeId' AND a.date_only_record = _date ORDER BY a.id ASC LIMIT 1)> TIME('09:37'),1,0) AS late_in,
         
-                    if((SELECT ed.status FROM employee_delayin_earlyouts  ed WHERE ed.employee_id=(SELECT employees.id FROM employees WHERE employee_code = '$employeeCode') and ed.date=_date and ed.status='out_of_office') is null ,0,1) AS out_of_office,
+                    if((SELECT ed.status FROM employee_delayin_earlyouts  ed WHERE ed.employee_id='$employeeId' and ed.date=_date and ed.status='out_of_office') is null ,0,1) AS out_of_office,
         
-                    if((SELECT le.id FROM employee_leave_entries le WHERE le.employee_id=(SELECT employees.id FROM employees WHERE employee_code = '$employeeCode') and _date BETWEEN le.leave_start_date and le.leave_end_date and le.final_status=1) is null, 0, 1 )AS monthly_leave,
+                    if((SELECT le.id FROM employee_leave_entries le WHERE le.employee_id='$employeeId' and _date BETWEEN le.leave_start_date and le.leave_end_date and le.final_status=1) is null, 0, 1 )AS monthly_leave,
                         
                     if((SELECT hd.id FROM holidays hd WHERE _date BETWEEN hd.date and hd.end_date) is null, 0, 1 )AS holiday,
                     
@@ -104,35 +104,35 @@ class AttendanceController extends Controller {
     }
 
     // employee deshboard current month
-    public function singleEmployeeAttendanceSearch($employeeCode)
+    public function singleEmployeeAttendanceSearch($employeeId)
     {
         $startDate = date('Y-m-01');
         $endDate = date('Y-m-d');
-        // $employeeCode = $employeeCode;
+        // $employeeId = $employeeId;
         // $startDate = '2023-09-01';
         // $endDate = '2023-09-30';
         // $lateTime = '09:37:00';
         $query = "
         select *, DATE_FORMAT(TIMEDIFF(t.late_time, t.InTime),'%H:%i:%s') AS LateTime, DATE_FORMAT(TIMEDIFF(t.OutTime, t.InTime),'%H:%i:%s') AS WorkTime from(
             SELECT
-                '$employeeCode' AS ID,
-                (SELECT employee_name FROM employees WHERE employee_code = '$employeeCode') AS EmployeeName,
-                (SELECT department_name FROM emp_departments where id=(SELECT department_id FROM employees WHERE employee_code = '$employeeCode')) AS department_name,
-                (SELECT designation_name FROM emp_designations where id= (SELECT designation_id FROM employees WHERE employee_code = '$employeeCode')) AS designation_name,
+                (SELECT employee_code FROM employees WHERE id = '$employeeId') AS ID,
+                (SELECT employee_name FROM employees WHERE id = '$employeeId') AS EmployeeName,
+                (SELECT department_name FROM emp_departments where id=(SELECT department_id FROM employees WHERE id = '$employeeId')) AS department_name,
+                (SELECT designation_name FROM emp_designations where id= (SELECT designation_id FROM employees WHERE id = '$employeeId')) AS designation_name,
                 (SELECT late_time FROM late_times  ORDER BY id DESC LIMIT 1) AS late_time,
                 _date,
                 
-                IF((SELECT COUNT(ed.id) FROM employee_delayin_earlyouts  ed WHERE ed.employee_id=(SELECT employees.id FROM employees WHERE employee_code = '$employeeCode') and ed.date=_date and ed.status='out_of_office')>0,'Out Of Office',
+                IF((SELECT COUNT(ed.id) FROM employee_delayin_earlyouts  ed WHERE ed.employee_id='$employeeId' and ed.date=_date and ed.status='out_of_office')>0,'Out Of Office',
             
-                    IF ((SELECT COUNT(ed.id) FROM employee_delayin_earlyouts  ed WHERE ed.employee_id=(SELECT employees.id FROM employees WHERE employee_code = '$employeeCode') and ed.date=_date and ed.status='absences')>0,'Absences',
+                    IF ((SELECT COUNT(ed.id) FROM employee_delayin_earlyouts  ed WHERE ed.employee_id='$employeeId' and ed.date=_date and ed.status='absences')>0,'Absences',
 
-                        IF((SELECT COUNT(le.id) FROM employee_leave_entries le where le.employee_id=(SELECT employees.id FROM employees WHERE employee_code = '$employeeCode') and _date BETWEEN le.leave_start_date and le.leave_end_date and le.final_status=1)>0,'Leave',
+                        IF((SELECT COUNT(le.id) FROM employee_leave_entries le where le.employee_id='$employeeId' and _date BETWEEN le.leave_start_date and le.leave_end_date and le.final_status=1)>0,'Leave',
                         
                             IF((SELECT COUNT(hd.id) FROM holidays hd WHERE _date BETWEEN hd.date and hd.end_date ) >0, (SELECT hd.occasion FROM holidays hd WHERE _date BETWEEN hd.date and hd.end_date LIMIT 1),
 
                                 IF(DAYNAME(v._date)=(SELECT wd.weekend_day FROM weekend_days wd WHERE DAYNAME(v._date) = wd.weekend_day), 'Weekend',
-                                    if( (SELECT  DATE_FORMAT(date_time_record, '%H:%i:%s') FROM attendances WHERE employee_id ='$employeeCode'   AND date_only_record = _date LIMIT 1)is null,'Absent',
-                                        (SELECT  DATE_FORMAT(date_time_record, '%H:%i:%s') FROM attendances WHERE employee_id ='$employeeCode'   AND date_only_record = _date LIMIT 1)
+                                    if( (SELECT  DATE_FORMAT(date_time_record, '%H:%i:%s') FROM attendances WHERE employee_id ='$employeeId'   AND date_only_record = _date LIMIT 1)is null,'Absent',
+                                        (SELECT  DATE_FORMAT(date_time_record, '%H:%i:%s') FROM attendances WHERE employee_id ='$employeeId'   AND date_only_record = _date LIMIT 1)
                                     )
                                 )
                             )
@@ -141,7 +141,7 @@ class AttendanceController extends Controller {
                 ) AS InTime,
                     
                                 
-                (SELECT DATE_FORMAT(date_time_record, '%H:%i:%s') FROM attendances WHERE employee_id = (SELECT employees.employee_code FROM employees WHERE employee_code = '$employeeCode') AND date_only_record = _date ORDER BY id DESC LIMIT 1) AS OutTime,
+                (SELECT DATE_FORMAT(date_time_record, '%H:%i:%s') FROM attendances WHERE employee_id = '$employeeId' AND date_only_record = _date ORDER BY id DESC LIMIT 1) AS OutTime,
                 DAYNAME(_date) AS Day
             FROM
                 (SELECT ADDDATE('1970-01-01', t4.i * 10000 + t3.i * 1000 + t2.i * 100 + t1.i * 10 + t0.i) AS _date FROM
@@ -168,7 +168,7 @@ class AttendanceController extends Controller {
         $userId = Auth::id();
 
         // Assuming there is a 'users' table with 'id' as the primary key
-        $employee = Employee::where('user_id', $userId)->first(['employee_code','branch_id']);
+        $employee = Employee::where('user_id', $userId)->first(['id','employee_code','branch_id']);
         // dd($employee);
 
         if ($employee) {
@@ -199,11 +199,11 @@ class AttendanceController extends Controller {
                 v._date,
                 DAYNAME(v._date) AS Day,
                        
-                    (SELECT DATE_FORMAT(date_time_record, '%H:%i:%s') FROM attendances WHERE employee_code = employees.employee_code AND date_only_record = v._date ORDER BY id ASC LIMIT 1 ) AS InTime,
+                    (SELECT DATE_FORMAT(date_time_record, '%H:%i:%s') FROM attendances WHERE employee_id = employees.id AND date_only_record = v._date ORDER BY id ASC LIMIT 1 ) AS InTime,
 
-                    if((SELECT DATE_FORMAT(date_time_record, '%h:%i:%s') FROM attendances WHERE employee_code = employees.employee_code AND date_only_record = v._date ORDER BY id ASC LIMIT 1) is not null, 1, 0) AS present,
+                    if((SELECT DATE_FORMAT(date_time_record, '%h:%i:%s') FROM attendances WHERE employee_id = employees.id AND date_only_record = v._date ORDER BY id ASC LIMIT 1) is not null, 1, 0) AS present,
 
-                    IFNULL( IF(TIME((SELECT DATE_FORMAT(date_time_record, '%H:%i:%s') FROM attendances WHERE employee_code = employees.employee_code AND date_only_record = v._date ORDER BY id ASC LIMIT 1)) > (SELECT late_time FROM late_times  ORDER BY id DESC LIMIT 1),1,0), 0) AS late_in,
+                    IFNULL( IF(TIME((SELECT DATE_FORMAT(date_time_record, '%H:%i:%s') FROM attendances WHERE employee_id = employees.id AND date_only_record = v._date ORDER BY id ASC LIMIT 1)) > (SELECT late_time FROM late_times  ORDER BY id DESC LIMIT 1),1,0), 0) AS late_in,
                     
                     if((SELECT ed.status FROM employee_delayin_earlyouts  ed WHERE ed.employee_id=employees.id and ed.date=v._date and ed.status='out_of_office') is null ,0,1) AS out_of_office,
 
@@ -291,16 +291,16 @@ class AttendanceController extends Controller {
                                     IF(
                                         DAYNAME(t._date)=(SELECT wd.weekend_day FROM weekend_days wd WHERE DAYNAME(t._date) = wd.weekend_day), 'Weekend',
 
-                                        IF( (SELECT DATE_FORMAT(date_time_record, '%H:%i:%s') FROM attendances WHERE employee_code = employees.employee_code
+                                        IF( (SELECT DATE_FORMAT(date_time_record, '%H:%i:%s') FROM attendances WHERE employee_id = employees.id
                                             AND date_only_record = t._date ORDER BY id ASC LIMIT 1 ) is null,'Absent',
-                                            (SELECT DATE_FORMAT(date_time_record, '%H:%i:%s') FROM attendances WHERE employee_code = employees.employee_code
+                                            (SELECT DATE_FORMAT(date_time_record, '%H:%i:%s') FROM attendances WHERE employee_id = employees.id
                                             AND date_only_record = t._date ORDER BY id ASC LIMIT 1 ))
                                         )
                                     )
                                 )
                             )
                         ) AS InTime,
-                        ( SELECT DATE_FORMAT(date_time_record, '%H:%i:%s') FROM attendances WHERE employee_code = employees.employee_code
+                        ( SELECT DATE_FORMAT(date_time_record, '%H:%i:%s') FROM attendances WHERE employee_id = employees.id
                             AND date_only_record = t._date
                         ORDER BY id DESC LIMIT 1 ) AS OutTime
                 FROM
@@ -355,13 +355,13 @@ class AttendanceController extends Controller {
                                 (SELECT COUNT(hd.id) FROM holidays hd WHERE _date BETWEEN hd.date and hd.end_date ) >0, (SELECT hd.occasion FROM holidays hd WHERE _date BETWEEN hd.date and hd.end_date LIMIT 1),
                                 IF(
                                 DAYNAME(v._date)=(SELECT wd.weekend_day FROM weekend_days wd WHERE DAYNAME(v._date) = wd.weekend_day), 'W',
-                                   IF( (SELECT DATE_FORMAT(date_time_record, '%H:%i') FROM attendances WHERE employee_code = e.employee_code AND date_only_record = _date ORDER BY DATE_FORMAT(date_time_record, '%H:%i:%s') ASC LIMIT 1) is null,'A',(SELECT DATE_FORMAT(date_time_record, '%H:%i') FROM attendances WHERE employee_code = e.employee_code AND date_only_record = _date ORDER BY DATE_FORMAT(date_time_record, '%H:%i:%s') ASC LIMIT 1) )
+                                   IF( (SELECT DATE_FORMAT(date_time_record, '%H:%i') FROM attendances WHERE employee_id = e.id AND date_only_record = _date ORDER BY DATE_FORMAT(date_time_record, '%H:%i:%s') ASC LIMIT 1) is null,'A',(SELECT DATE_FORMAT(date_time_record, '%H:%i') FROM attendances WHERE employee_id = e.id AND date_only_record = _date ORDER BY DATE_FORMAT(date_time_record, '%H:%i:%s') ASC LIMIT 1) )
                                 )
                             )
                         )
                     )
                 ) AS InTime,
-                (SELECT DATE_FORMAT(date_time_record, '%H:%i') FROM attendances WHERE employee_code = e.employee_code AND date_only_record = _date ORDER BY DATE_FORMAT(date_time_record, '%H:%i:%s') DESC LIMIT 1) AS OutTime,
+                (SELECT DATE_FORMAT(date_time_record, '%H:%i') FROM attendances WHERE employee_id = e.id AND date_only_record = _date ORDER BY DATE_FORMAT(date_time_record, '%H:%i:%s') DESC LIMIT 1) AS OutTime,
                 DAYNAME(_date) AS Day
             FROM
                 employees e
@@ -377,7 +377,7 @@ class AttendanceController extends Controller {
                         (SELECT 0 i UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) t4
                     )v
             WHERE
-                _date BETWEEN '$startDate' AND '$endDate' AND (employee_code=$employeeID or $employeeID=0)) t
+                _date BETWEEN '$startDate' AND '$endDate' AND (e.id=$employeeID or $employeeID=0)) t
         ";
         $dailyAttendances = DB::table(DB::raw("($query) AS subquery"))
                             ->select('ID', 'sn', 'EmployeeName','department_name','designation_name','_date','InTime','OutTime','Day', 'LateTime', 'WorkTime')
@@ -441,7 +441,7 @@ class AttendanceController extends Controller {
     {
         $employees = Employee::where('status', 1)
         ->where('branch_id', $branchID)
-        ->select('employees.employee_code', 'employees.employee_name')
+        ->select('employees.id', 'employees.employee_code', 'employees.employee_name')
         ->get();
         return response()->json($employees);
     }
@@ -456,7 +456,7 @@ class AttendanceController extends Controller {
     }
 
     public function index() {
-        $employees = Employee::where('status', 1)->pluck('employee_name', 'employee_code')->all();
+        $employees = Employee::where('status', 1)->pluck('employee_name', 'id')->all();
         $allEmpBranch = EmpBranch::pluck('branch_name', 'id')->all();
         $startDate = Carbon::now()->format('d-m-Y');
         return view('pages.hradmin.attendance.index', compact( 'startDate', 'employees', 'allEmpBranch'));
@@ -465,8 +465,8 @@ class AttendanceController extends Controller {
     // monthlyAttendanceTimeCard
     public function monthlyAttendanceTimeCard() {
 
-        // Retrieve all attendances and group them by employee code and date_only_record
-        $attendances = Attendance::all()->groupBy('employee_code')->map(function ($attendanceGroup) {
+        // Retrieve all attendances and group them by employee id and date_only_record
+        $attendances = Attendance::all()->groupBy('employee_id')->map(function ($attendanceGroup) {
             return $attendanceGroup->groupBy('date_only_record')->map(function ($attendance) {
                 return $attendance->first()->date_time_record;
             });
@@ -515,7 +515,7 @@ class AttendanceController extends Controller {
         // $employeeCode = 0;
         
         $startDate = Carbon::now()->format('d-m-Y');
-        $employees = Employee::where('status', 1)->pluck('employee_name', 'employee_code')->all();
+        $employees = Employee::where('status', 1)->pluck('employee_name', 'id')->all();
 
         $allEmpDesignation = EmpDesignation::where('status', 1)->pluck('designation_name', 'id')->all();
         $allEmpDepartment = EmpDepartment::where('status', 1)->pluck('department_name', 'id')->all();
@@ -527,7 +527,7 @@ class AttendanceController extends Controller {
         return view('pages.hradmin.attendance.present_attendance_list', compact( 'startDate', 'employees', 'allEmpDesignation', 'allEmpDepartment', 'allEmpSection', 'allEmpLine', 'allEmpType', 'allEmpSalarySection'));
     }
     // presentAttendanceSearch
-    public function presentAttendanceSearch($employeeCode, $typeId, $departmentId, $sectionId, $lineId, $designationId, $startDate, $endDate, $pdf)
+    public function presentAttendanceSearch($employeeId, $typeId, $departmentId, $sectionId, $lineId, $designationId, $startDate, $endDate, $pdf)
     {
         $query = "
         SELECT *
@@ -547,8 +547,8 @@ class AttendanceController extends Controller {
                 esc.section_name,
                 eli.line_name,
                 v._date,                
-                (SELECT DATE_FORMAT(date_time_record, '%h:%i:%s %p') FROM attendances WHERE employee_code = e.employee_code AND date_only_record = _date ORDER BY DATE_FORMAT(date_time_record, '%H:%i:%s') ASC LIMIT 1) AS InTime,
-                (SELECT DATE_FORMAT(date_time_record, '%h:%i:%s %p') FROM attendances WHERE employee_code = e.employee_code AND date_only_record = _date ORDER BY DATE_FORMAT(date_time_record, '%H:%i:%s') DESC LIMIT 1) AS OutTime,
+                (SELECT DATE_FORMAT(date_time_record, '%h:%i:%s %p') FROM attendances WHERE employee_id = e.id AND date_only_record = _date ORDER BY DATE_FORMAT(date_time_record, '%H:%i:%s') ASC LIMIT 1) AS InTime,
+                (SELECT DATE_FORMAT(date_time_record, '%h:%i:%s %p') FROM attendances WHERE employee_id = e.id AND date_only_record = _date ORDER BY DATE_FORMAT(date_time_record, '%H:%i:%s') DESC LIMIT 1) AS OutTime,
                 ed.status as remarks
 
             FROM employees e
@@ -562,7 +562,7 @@ class AttendanceController extends Controller {
                 (SELECT 0 i UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) t3,
                 (SELECT 0 i UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) t4
             ) v
-            LEFT JOIN attendances AS a ON e.employee_code = a.employee_code AND v._date = a.date_only_record
+            LEFT JOIN attendances AS a ON e.id = a.employee_id AND v._date = a.date_only_record
             LEFT JOIN employee_delayin_earlyouts AS ed ON ed.employee_id = e.id AND ed.date = v._date
             LEFT JOIN emp_postings AS ep ON ep.employee_id = e.id and ep.joining_date = e.posting_date
             LEFT JOIN emp_designations AS eds ON eds.id = ep.designation_id
@@ -575,7 +575,7 @@ class AttendanceController extends Controller {
                 AND NOT EXISTS (SELECT 1 FROM holidays hd WHERE v._date BETWEEN hd.date AND hd.end_date)
         ) AS M
         WHERE (M.InTime IS NOT NULL OR M.remarks IS NOT NULL)
-            AND (M.employee_code=$employeeCode or $employeeCode=0) 
+            AND (M.id=$employeeId or $employeeId=0) 
             AND (M.type_id=$typeId or $typeId=0)
             AND (M.department_id=$departmentId or $departmentId=0)
             AND (M.section_id=$sectionId or $sectionId=0) 
@@ -605,7 +605,7 @@ class AttendanceController extends Controller {
     // absentAttendanceList
     public function absentAttendanceList() {
         $startDate = Carbon::now()->format('d-m-Y');
-        $employees = Employee::where('status', 1)->pluck('employee_name', 'employee_code')->all();
+        $employees = Employee::where('status', 1)->pluck('employee_name', 'id')->all();
 
         $allEmpDesignation = EmpDesignation::where('status', 1)->pluck('designation_name', 'id')->all();
         $allEmpDepartment = EmpDepartment::where('status', 1)->pluck('department_name', 'id')->all();
@@ -617,7 +617,7 @@ class AttendanceController extends Controller {
         return view('pages.hradmin.attendance.absent_attendance_list', compact( 'startDate', 'employees', 'allEmpDesignation', 'allEmpDepartment', 'allEmpSection', 'allEmpLine', 'allEmpType', 'allEmpSalarySection'));
     }
     // absentAttendanceSearch
-    public function absentAttendanceSearch($employeeCode, $typeId, $departmentId, $sectionId, $lineId, $designationId, $startDate, $endDate, $pdf)
+    public function absentAttendanceSearch($employeeId, $typeId, $departmentId, $sectionId, $lineId, $designationId, $startDate, $endDate, $pdf)
     {
         // $startDate = '2023-09-01';
         // $endDate = '2023-09-30';
@@ -655,7 +655,7 @@ class AttendanceController extends Controller {
                     (SELECT 0 i UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) t3,
                     (SELECT 0 i UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) t4
                 )v
-                LEFT JOIN attendances a on a.employee_code =  e.employee_code and a.date_only_record=v._date
+                LEFT JOIN attendances a on a.employee_id = e.id and a.date_only_record=v._date
                 LEFT JOIN emp_postings AS ep ON ep.employee_id = e.id and ep.joining_date = e.posting_date
                 LEFT JOIN emp_designations AS eds ON eds.id = ep.designation_id
                 LEFT JOIN emp_departments AS edp ON edp.id = ep.department_id
@@ -671,7 +671,7 @@ class AttendanceController extends Controller {
                     AND (SELECT COUNT( le.employee_id) FROM employee_leave_entries le WHERE le.employee_id = e.id AND v._date BETWEEN le.leave_start_date AND le.leave_end_date AND le.final_status = 1)<=0
                 )M
             WHERE M.date_time_record is null 
-            AND (M.employee_code=$employeeCode or $employeeCode=0) 
+            AND (M.id=$employeeId or $employeeId=0) 
             AND (M.type_id=$typeId or $typeId=0)
             AND (M.department_id=$departmentId or $departmentId=0)
             AND (M.section_id=$sectionId or $sectionId=0) 
@@ -719,10 +719,10 @@ class AttendanceController extends Controller {
                 SUM(CASE WHEN e.gender = 'male' THEN 1 ELSE 0 END) AS male_count,
                 SUM(CASE WHEN e.gender = 'female' THEN 1 ELSE 0 END) AS female_count,
                 COUNT(e.id) AS total,
-                SUM(CASE WHEN e.gender = 'male' AND (SELECT COUNT(a.employee_code) from attendances as a WHERE a.employee_code=e.employee_code AND a.date_only_record = '$startDate') >0 THEN 1 ELSE 0 END) AS male_present,
-                SUM(CASE WHEN e.gender = 'female' AND (SELECT COUNT(a.employee_code) from attendances as a WHERE a.employee_code=e.employee_code AND a.date_only_record = '$startDate') >0 THEN 1 ELSE 0 END) AS female_present,
-                SUM(CASE WHEN e.gender = 'male' AND (SELECT COUNT(a.employee_code) from attendances as a WHERE a.employee_code=e.employee_code AND a.date_only_record = '$startDate') =0 THEN 1 ELSE 0 END) AS male_absent,
-                SUM(CASE WHEN e.gender = 'female' AND (SELECT COUNT(a.employee_code) from attendances as a WHERE a.employee_code=e.employee_code AND a.date_only_record = '$startDate') =0 THEN 1 ELSE 0 END) AS female_absent
+                SUM(CASE WHEN e.gender = 'male' AND (SELECT COUNT(a.employee_id) from attendances as a WHERE a.employee_id=e.id AND a.date_only_record = '$startDate') >0 THEN 1 ELSE 0 END) AS male_present,
+                SUM(CASE WHEN e.gender = 'female' AND (SELECT COUNT(a.employee_id) from attendances as a WHERE a.employee_id=e.id AND a.date_only_record = '$startDate') >0 THEN 1 ELSE 0 END) AS female_present,
+                SUM(CASE WHEN e.gender = 'male' AND (SELECT COUNT(a.employee_id) from attendances as a WHERE a.employee_id=e.id AND a.date_only_record = '$startDate') =0 THEN 1 ELSE 0 END) AS male_absent,
+                SUM(CASE WHEN e.gender = 'female' AND (SELECT COUNT(a.employee_id) from attendances as a WHERE a.employee_id=e.id AND a.date_only_record = '$startDate') =0 THEN 1 ELSE 0 END) AS female_absent
             
             FROM
                 employees e
@@ -755,7 +755,7 @@ class AttendanceController extends Controller {
     // manualAttendanceInput
     public function manualAttendanceInput() {
         $startDate = Carbon::now()->format('d-m-Y');
-        $allEmployee = Employee::where('status', 1)->pluck('employee_name', 'employee_code')->all();
+        $allEmployee = Employee::where('status', 1)->pluck('employee_name', 'id')->all();
 
         $allEmpDesignation = EmpDesignation::where('status', 1)->pluck('designation_name', 'id')->all();
         $allEmpDepartment = EmpDepartment::where('status', 1)->pluck('department_name', 'id')->all();
@@ -767,7 +767,7 @@ class AttendanceController extends Controller {
         return view('pages.hradmin.manual_attendance.index', compact( 'startDate', 'allEmployee', 'allEmpDesignation', 'allEmpDepartment', 'allEmpSection', 'allEmpLine', 'allEmpType', 'allEmpSalarySection'));
     }
     // employeeShorting
-    public function employeeShorting($employee_code, $type_id, $department_id, $section_id, $line_id, $designation_id, $salary_section_id)
+    public function employeeShorting($employee_id, $type_id, $department_id, $section_id, $line_id, $designation_id, $salary_section_id)
     {
         $query = "
         SELECT
@@ -796,7 +796,7 @@ class AttendanceController extends Controller {
             JOIN emp_designations AS eds ON eds.id = ep.designation_id
             JOIN emp_salary_sections AS ess ON ess.id = ep.salary_section_id
 
-        WHERE (e.employee_code = $employee_code OR $employee_code='0')
+        WHERE (e.id = $employee_id OR $employee_id='0')
             AND (ep.type_id = $type_id OR $type_id='0') 
             AND (ep.department_id = $department_id OR $department_id='0') 
             AND (ep.section_id = $section_id OR $section_id='0') 
@@ -819,7 +819,7 @@ class AttendanceController extends Controller {
                 if ($data['in_time'] > 0) {
                     Attendance::create([
                         'machine_id' => '0',
-                        'employee_code' => $data['selected_users'],
+                        'employee_id' => $data['selected_users'],
                         'date_time_record' => Carbon::createFromFormat('m/d/Y h:i A', $data['in_time'])->format('Y-m-d H:i:s'),
                         'date_only_record' => Carbon::createFromFormat('m/d/Y h:i A', $data['in_time'])->format('Y-m-d'),
                         'done_by' => Auth::user()->name,
@@ -828,7 +828,7 @@ class AttendanceController extends Controller {
                 if ($data['out_time'] > 0) {
                     Attendance::create([
                         'machine_id' => '0',
-                        'employee_code' => $data['selected_users'],
+                        'employee_id' => $data['selected_users'],
                         'date_time_record' => Carbon::createFromFormat('m/d/Y h:i A', $data['out_time'])->format('Y-m-d H:i:s'),
                         'date_only_record' => Carbon::createFromFormat('m/d/Y h:i A', $data['out_time'])->format('Y-m-d'),
                         'done_by' => Auth::user()->name,

@@ -11,7 +11,7 @@ class Attendance extends Model
     protected $guarded = ['id', 'created_at', 'updated_at'];
     protected $fillable = [
         'machine_id',
-        'employee_code',
+        'employee_id',
         'date_time_record',
         'date_only_record',
         'done_by'

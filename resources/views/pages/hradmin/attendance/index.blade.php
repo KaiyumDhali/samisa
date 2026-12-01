@@ -316,7 +316,7 @@
                     if (data) {
                         $.each(data, function(key, value) {
                             $('#employee_code').append(
-                                `<option value="` + value.employee_code + `">` + value
+                                `<option value="` + value.id + `">` + value
                                 .employee_name +
                                 `</option>`
                             );

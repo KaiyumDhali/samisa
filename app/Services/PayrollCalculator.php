@@ -55,9 +55,9 @@ class PayrollCalculator
         $holidays = $this->holidayDates($monthStart, $monthEnd);
 
         $presentDates = [];
-        if (!empty($employee->employee_code)) {
+        if (!empty($employee->id)) {
             $presentDates = DB::table('attendances')
-                ->where('employee_code', (int) $employee->employee_code)
+                ->where('employee_id', $employee->id)
                 ->whereBetween('date_only_record', [$monthStart->toDateString(), $monthEnd->toDateString()])
                 ->distinct()->pluck('date_only_record')
                 ->map(fn ($d) => Carbon::parse($d)->toDateString())->flip()->all();

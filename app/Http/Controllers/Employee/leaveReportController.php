@@ -160,7 +160,7 @@ return view('pages.employee.leave_report.late_of_leave', compact('allEmpBranch',
             ),
             -- first punch (in) and last punch (out) of each working day
             DayPunch AS (
-                SELECT a.employee_code, a.date_only_record AS punch_date,
+                SELECT a.employee_id, a.date_only_record AS punch_date,
                        MIN(a.date_time_record) AS first_punch,
                        MAX(a.date_time_record) AS last_punch,
                        COUNT(*) AS punches
@@ -168,7 +168,7 @@ return view('pages.employee.leave_report.late_of_leave', compact('allEmpBranch',
                 WHERE a.date_only_record BETWEEN '$startDate' AND '$endDate'
                   AND DAYNAME(a.date_only_record) NOT IN (SELECT weekend_day FROM weekend_days WHERE weekend_day IS NOT NULL)
                   AND NOT EXISTS (SELECT 1 FROM holidays h WHERE a.date_only_record BETWEEN h.date AND h.end_date)
-                GROUP BY a.employee_code, a.date_only_record
+                GROUP BY a.employee_id, a.date_only_record
             ),
             -- a day is late / early-out unless an approved application covers it
             DayFlags AS (
@@ -183,7 +183,7 @@ return view('pages.employee.leave_report.late_of_leave', compact('allEmpBranch',
                                      WHERE x.employee_id = e.id AND x.date = p.punch_date
                                        AND x.status IN ('early_out', 'out_of_office'))) AS is_early
                 FROM DayPunch p
-                JOIN employees e ON CAST(e.employee_code AS UNSIGNED) = p.employee_code
+                JOIN employees e ON e.id = p.employee_id
             )
             SELECT *, (Total_Casual_Leave - Approve_Casual_Leave) AS Deu_Casual_leave,
                 (SELECT COUNT(*) FROM DayFlags f WHERE f.eid = LeaveData.eid AND (f.is_late = 1 OR f.is_early = 1)) AS Late_Count

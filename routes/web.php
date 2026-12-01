@@ -524,7 +524,7 @@ Route::post('emp_delayin_earlyout/decide', [EmployeeDelayinEarlyoutController::c
         // manual  attendance input
         Route::get('manual_attendance_input', [AttendanceController::class, 'manualAttendanceInput'])->name('manual_attendance_input');
         Route::post('add_selected_employee', [AttendanceController::class, 'addSelectedEmployee'])->name('add_selected_employee');
-        Route::get('employee_shorting/{employee_code}/{type_id}/{department_id}/{section_id}/{line_id}/{designation_id}/{salary_section_id}', [AttendanceController::class, 'employeeShorting'])->name('employee_shorting');
+        Route::get('employee_shorting/{employee_id}/{type_id}/{department_id}/{section_id}/{line_id}/{designation_id}/{salary_section_id}', [AttendanceController::class, 'employeeShorting'])->name('employee_shorting');
 
         // Monthly attendance time card
         Route::get('monthly_attendance_time_card', [AttendanceController::class, 'monthlyAttendanceTimeCard'])->name('monthly_attendance_time_card');
@@ -537,11 +537,11 @@ Route::post('emp_delayin_earlyout/decide', [EmployeeDelayinEarlyoutController::c
 
         // present attendance search
         Route::get('present_attendance_list', [AttendanceController::class, 'presentAttendanceList'])->name('present_attendance_list');
-        Route::get('present_attendance_search/{employeeCode}/{typeId}/{departmentId}/{sectionId}/{lineId}/{designationId}/{startDate}/{endDate}/{pdf}', [AttendanceController::class, 'presentAttendanceSearch'])->name('present_attendance_search');
+        Route::get('present_attendance_search/{employeeId}/{typeId}/{departmentId}/{sectionId}/{lineId}/{designationId}/{startDate}/{endDate}/{pdf}', [AttendanceController::class, 'presentAttendanceSearch'])->name('present_attendance_search');
 
         // absent attendance search
         Route::get('absent_attendance_list', [AttendanceController::class, 'absentAttendanceList'])->name('absent_attendance_list');
-        Route::get('absent_attendance_search/{employeeCode}/{typeId}/{departmentId}/{sectionId}/{lineId}/{designationId}/{startDate}/{endDate}/{pdf}', [AttendanceController::class, 'absentAttendanceSearch'])->name('absent_attendance_search');
+        Route::get('absent_attendance_search/{employeeId}/{typeId}/{departmentId}/{sectionId}/{lineId}/{designationId}/{startDate}/{endDate}/{pdf}', [AttendanceController::class, 'absentAttendanceSearch'])->name('absent_attendance_search');
 
         // attendance report
         Route::resource('attendance', AttendanceController::class);

@@ -49,7 +49,7 @@
                                         value="{{ date('Y-m-d', strtotime($endDate)) }}">
 
                                     <input type="text" id="selectBranch" value="{{ $employee->branch_id}}" hidden>
-                                    <input type="text" id="employee_id" value="{{ $employee->employee_code}}" hidden>
+                                    <input type="text" id="employee_id" value="{{ $employee->id }}" hidden>
                                 </div>
                             </div>
                         </div>
@@ -316,7 +316,7 @@
                     if (data) {
                         $.each(data, function(key, value) {
                             $('#selectEmployee').append(
-                                `<option value="` + value.employee_code + `">` + value
+                                `<option value="` + value.id + `">` + value
                                 .employee_name +
                                 `</option>`
                             );

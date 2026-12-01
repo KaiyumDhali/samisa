@@ -100,12 +100,8 @@ class OvertimeService
         ];
 
         foreach ($employees as $e) {
-            if (empty($e->employee_code)) {
-                continue;
-            }
-
             $days = DB::table('attendances')
-                ->where('employee_code', (int) $e->employee_code)
+                ->where('employee_id', $e->id)
                 ->whereBetween('date_only_record', [$start->toDateString(), $end->toDateString()])
                 ->groupBy('date_only_record')
                 ->select(

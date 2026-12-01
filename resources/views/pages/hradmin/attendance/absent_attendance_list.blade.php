@@ -250,7 +250,7 @@
 
     function CallBack(pdfdata) {
         let url;
-        var employeeCode = $('#employee_code').val();
+        var employeeId = $('#employee_code').val();
         var startDate = $('#start_date').val();
         var endDate = $('#end_date').val();
         var typeId = $('#type_id').val();
@@ -259,9 +259,9 @@
         var lineId = $('#line_id').val();
         var designationId = $('#designation_id').val();
         url =
-            '{{ route('absent_attendance_search', ['employeeCode' => ':employeeCode', 'typeId' => ':typeId', 'departmentId' => ':departmentId', 'sectionId' => ':sectionId', 'lineId' => ':lineId', 'designationId' => ':designationId', 'startDate' => ':startDate', 'endDate' => ':endDate', 'pdf' => ':pdf']) }}';
+            '{{ route('absent_attendance_search', ['employeeId' => ':employeeId', 'typeId' => ':typeId', 'departmentId' => ':departmentId', 'sectionId' => ':sectionId', 'lineId' => ':lineId', 'designationId' => ':designationId', 'startDate' => ':startDate', 'endDate' => ':endDate', 'pdf' => ':pdf']) }}';
 
-        url = url.replace(':employeeCode', employeeCode);
+        url = url.replace(':employeeId', employeeId);
         url = url.replace(':typeId', typeId);
         url = url.replace(':departmentId', departmentId);
         url = url.replace(':sectionId', sectionId);
